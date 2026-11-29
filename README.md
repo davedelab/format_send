@@ -70,4 +70,6 @@ Ce message vient du plugin et signifie que le **profil actif** n'a pas de clé e
 - Google AI Studio et OpenRouter sont accessibles via leurs endpoints compatibles OpenAI, gérés nativement par le plugin.
 - Si un PDF est un scan (image sans texte), l'IA se base sur le nom du fichier ; complétez si besoin le nom avant le clic droit.
 - La conversion md → PDF utilise le moteur de rendu d'Obsidian avec une mise en page dédiée à l'impression : callouts colorés (exercices en orange, corrections en vert), titres hiérarchisés bleus, tableaux et listes mis en forme, images incluses. Les corrections repliées sont dépliées dans le PDF. Fonctionne sur ordinateur uniquement.
-- En cas d'échec (API indisponible...), le fichier reste dans la file d'attente et une notification s'affiche.
+- En cas d'échec (API indisponible...), le fichier reste dans la file d'attente, une notification s'affiche et **un nouvel essai a lieu automatiquement 5 minutes plus tard**.
+- Une **barre d'état** en bas de la fenêtre Obsidian affiche l'état de la file : « Prép élèves : N en attente » (⚠ = dernière erreur, survolez pour la lire), ou « dossier file introuvable » si le réglage ne correspond à aucun dossier existant.
+- Si vous renommez ou déplacez le dossier de file d'attente dans Obsidian, pensez à mettre à jour le réglage « File d'attente » : le plugin ne suit pas les renommages.

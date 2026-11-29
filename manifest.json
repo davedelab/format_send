@@ -1,7 +1,7 @@
 {
   "id": "prep-eleves-ia",
   "name": "Préparer pour les élèves (IA)",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "minAppVersion": "1.4.0",
   "description": "Prépare les documents élèves : PDF renommés, markdown nettoyés par IA et convertis en PDF, rangés par niveau.",
   "author": "Prof de français",

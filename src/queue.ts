@@ -12,12 +12,21 @@ import { markdownToPdfBuffer } from "./pdf-export";
 import { extractJson, matchLevel, normalize, sanitizeFilename, stripFrontmatter, stripLevelTokens, uniquePath } from "./utils";
 
 const ORIGINAL_MARKER_RE = /^<!-- prep-eleves-original:(.*?) -->\n?/;
+const DEAD_RETRY_MS = 5 * 60 * 1000;
+
+export interface QueueStats {
+	pending: number;
+	failed: number;
+	folderFound: boolean;
+	lastError: string | null;
+}
 
 export class QueueProcessor {
 	private app: App;
 	private plugin: PrepElevesPlugin;
 	private processing = false;
-	private deadFiles = new Set<string>();
+	private deadFiles = new Map<string, number>();
+	private lastError: string | null = null;
 
 	constructor(plugin: PrepElevesPlugin) {
 		this.plugin = plugin;
@@ -46,12 +55,30 @@ export class QueueProcessor {
 			await this.app.fileManager.renameFile(file, target);
 		}
 		this.deadFiles.delete(target);
+		this.lastError = null;
 		new Notice(`« ${file.name} » ajouté à la file d'attente. Il sera traité en arrière-plan.`);
 		setTimeout(() => this.processQueue(), 2000);
 	}
 
 	clearFailed(): void {
 		this.deadFiles.clear();
+		this.lastError = null;
+	}
+
+	stats(): QueueStats {
+		const folder = this.app.vault.getAbstractFileByPath(this.queueFolder);
+		if (!(folder instanceof TFolder)) {
+			return { pending: 0, failed: 0, folderFound: false, lastError: this.lastError };
+		}
+		let pending = 0;
+		let failed = 0;
+		for (const child of folder.children) {
+			if (!(child instanceof TFile)) continue;
+			const deadAt = this.deadFiles.get(child.path);
+			if (deadAt !== undefined && Date.now() - deadAt < DEAD_RETRY_MS) failed++;
+			else pending++;
+		}
+		return { pending, failed, folderFound: true, lastError: this.lastError };
 	}
 
 	async processQueue(): Promise<void> {
@@ -59,7 +86,11 @@ export class QueueProcessor {
 		const folder = this.app.vault.getAbstractFileByPath(this.queueFolder);
 		if (!(folder instanceof TFolder)) return;
 		const files = folder.children
-			.filter((f): f is TFile => f instanceof TFile && !this.deadFiles.has(f.path))
+			.filter(
+				(f): f is TFile =>
+					f instanceof TFile &&
+					(this.deadFiles.get(f.path) === undefined || Date.now() - (this.deadFiles.get(f.path) as number) >= DEAD_RETRY_MS)
+			)
 			.sort((a, b) => a.stat.ctime - b.stat.ctime);
 		if (files.length === 0) return;
 
@@ -67,10 +98,14 @@ export class QueueProcessor {
 		const file = files[0];
 		try {
 			await this.processFile(file);
+			this.deadFiles.delete(file.path);
+			this.lastError = null;
 		} catch (e) {
 			const message = e instanceof AiError ? e.message : String(e);
-			new Notice(`Préparation IA échouée pour « ${file.name} » : ${message}`, 10000);
-			this.deadFiles.add(file.path);
+			this.lastError = `${file.name} : ${message}`;
+			console.error("Préparer pour les élèves : échec de traitement", file.path, e);
+			new Notice(`Préparation IA échouée pour « ${file.name} » : ${message} (nouvel essai dans 5 min)`, 10000);
+			this.deadFiles.set(file.path, Date.now());
 		} finally {
 			this.processing = false;
 		}

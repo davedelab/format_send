@@ -5,6 +5,7 @@ import { QueueProcessor } from "./queue";
 export default class PrepElevesPlugin extends Plugin {
 	settings: PrepElevesSettings;
 	queue: QueueProcessor;
+	private statusBarEl: HTMLElement | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -54,15 +55,25 @@ export default class PrepElevesPlugin extends Plugin {
 			callback: () => {
 				this.queue.clearFailed();
 				this.queue.processQueue();
+				setTimeout(() => this.updateStatusBar(), 1500);
 			},
 		});
 
-		this.addRibbonIcon("graduation-cap", "Traiter la file d'attente (IA)", () => this.queue.processQueue());
+		this.addRibbonIcon("graduation-cap", "Traiter la file d'attente (IA)", () => {
+			this.queue.processQueue();
+			setTimeout(() => this.updateStatusBar(), 1500);
+		});
 
 		this.addSettingTab(new PrepElevesSettingTab(this.app, this));
 
+		this.statusBarEl = this.addStatusBarItem();
+		this.updateStatusBar();
+
 		this.registerInterval(
-			window.setInterval(() => this.queue.processQueue(), Math.max(5, this.settings.intervalSeconds) * 1000)
+			window.setInterval(() => {
+				this.queue.processQueue();
+				this.updateStatusBar();
+			}, Math.max(5, this.settings.intervalSeconds) * 1000)
 		);
 
 		this.app.workspace.onLayoutReady(() => {
@@ -71,6 +82,28 @@ export default class PrepElevesPlugin extends Plugin {
 	}
 
 	onunload(): void {}
+
+	private updateStatusBar(): void {
+		if (!this.statusBarEl) return;
+		const stats = this.queue.stats();
+		if (!stats.folderFound) {
+			this.statusBarEl.setText("Prép élèves : dossier file introuvable");
+			this.statusBarEl.setAttribute("aria-label", `Le dossier « ${this.settings.queueFolder} » est introuvable dans le coffre.`);
+			return;
+		}
+		const total = stats.pending + stats.failed;
+		if (stats.lastError) {
+			this.statusBarEl.setText(`Prép élèves : ${total} en attente ⚠`);
+			this.statusBarEl.setAttribute("aria-label", `Dernière erreur : ${stats.lastError}`);
+			return;
+		}
+		if (total > 0) {
+			this.statusBarEl.setText(`Prép élèves : ${total} en attente`);
+			this.statusBarEl.setAttribute("aria-label", "Fichiers en attente de traitement IA.");
+			return;
+		}
+		this.statusBarEl.setText("");
+	}
 
 	getActiveProfile(): ApiProfile {
 		const profiles = this.settings.profiles;
@@ -96,5 +129,6 @@ export default class PrepElevesPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.queue.clearFailed();
+		this.updateStatusBar();
 	}
 }
