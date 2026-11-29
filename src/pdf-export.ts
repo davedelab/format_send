@@ -165,6 +165,9 @@ function collectAppCss(): string {
 	for (const sheet of Array.from(document.styleSheets)) {
 		try {
 			for (const rule of Array.from(sheet.cssRules)) {
+				if ((rule as any).media && /print/i.test((rule as any).media.mediaText)) {
+					continue;
+				}
 				parts.push(rule.cssText);
 			}
 		} catch {
@@ -210,7 +213,7 @@ ${PRINT_CSS}
 </style>
 </head>
 <body>
-<div class="markdown-preview-view markdown-rendered">${bodyHtml}</div>
+<div class="print markdown-preview-view markdown-rendered">${bodyHtml}</div>
 </body>
 </html>`;
 }
@@ -260,10 +263,18 @@ export async function markdownToPdfBuffer(
 		const tmpFile = path.join(os.tmpdir(), `prep-eleves-${Date.now()}.html`);
 		fs.writeFileSync(tmpFile, html, "utf-8");
 
-		const win = new BrowserWindow({ show: false });
+		const win = new BrowserWindow({ show: false, width: 1240, height: 1754 });
 		try {
 			await win.loadFile(tmpFile);
 			await new Promise((resolve) => setTimeout(resolve, 400));
+			try {
+				const textLength: number = await win.webContents.executeJavaScript("document.body.innerText.length");
+				if (!textLength) {
+					console.error("Préparer pour les élèves : la page à imprimer est vide (contenu ou CSS en cause)");
+				}
+			} catch {
+				// vérification indicative uniquement
+			}
 			let data: Buffer;
 			try {
 				data = await win.webContents.printToPDF({
