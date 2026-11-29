@@ -64,15 +64,57 @@ export function stripFrontmatter(content: string): string {
 	return content.slice(content.indexOf("\n", end + 1) + 1).replace(/^\s+/, "");
 }
 
+function escapeControlCharsInStrings(json: string): string {
+	let out = "";
+	let inString = false;
+	for (let i = 0; i < json.length; i++) {
+		const c = json[i];
+		if (!inString) {
+			if (c === '"') inString = true;
+			out += c;
+			continue;
+		}
+		if (c === "\\") {
+			out += c + (json[i + 1] ?? "");
+			i++;
+			continue;
+		}
+		if (c === '"') {
+			inString = false;
+			out += c;
+			continue;
+		}
+		if (c === "\n") {
+			out += "\\n";
+			continue;
+		}
+		if (c === "\r") {
+			out += "\\r";
+			continue;
+		}
+		if (c === "\t") {
+			out += "\\t";
+			continue;
+		}
+		out += c;
+	}
+	return out;
+}
+
 export function extractJson(text: string): any | null {
 	const cleaned = text.replace(/```(?:json)?/gi, "");
 	const start = cleaned.indexOf("{");
 	const end = cleaned.lastIndexOf("}");
 	if (start === -1 || end === -1 || end <= start) return null;
+	const raw = cleaned.slice(start, end + 1);
 	try {
-		return JSON.parse(cleaned.slice(start, end + 1));
+		return JSON.parse(raw);
 	} catch {
-		return null;
+		try {
+			return JSON.parse(escapeControlCharsInStrings(raw));
+		} catch {
+			return null;
+		}
 	}
 }
 

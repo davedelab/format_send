@@ -161,6 +161,9 @@ export class QueueProcessor {
 			throw new AiError("L'IA n'a pas renvoyé de contenu exploitable.");
 		}
 		const content = stripFrontmatter(parsed.contenu);
+		if (!content.trim()) {
+			throw new AiError("L'IA a renvoyé un contenu vide : le fichier n'a pas été créé. Relancez le traitement.");
+		}
 		const aiTitle = String(parsed.titre ?? "");
 		const level = this.resolveLevel(String(parsed.niveau ?? ""), originalPath ?? file.path, aiTitle);
 		const cleanedTitle = stripLevelTokens(aiTitle || file.basename, this.plugin.settings.levels);
