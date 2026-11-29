@@ -9,7 +9,7 @@ import {
 } from "./prompts";
 import { extractPdfText } from "./pdf";
 import { markdownToPdfBuffer } from "./pdf-export";
-import { extractJson, matchLevel, normalize, sanitizeFilename, stripFrontmatter, uniquePath } from "./utils";
+import { extractJson, matchLevel, normalize, sanitizeFilename, stripFrontmatter, stripLevelTokens, uniquePath } from "./utils";
 
 const ORIGINAL_MARKER_RE = /^<!-- prep-eleves-original:(.*?) -->\n?/;
 
@@ -50,6 +50,10 @@ export class QueueProcessor {
 		setTimeout(() => this.processQueue(), 2000);
 	}
 
+	clearFailed(): void {
+		this.deadFiles.clear();
+	}
+
 	async processQueue(): Promise<void> {
 		if (this.processing) return;
 		const folder = this.app.vault.getAbstractFileByPath(this.queueFolder);
@@ -82,12 +86,14 @@ export class QueueProcessor {
 		}
 	}
 
-	private resolveLevel(aiLevel: string, originalPath: string): string | null {
+	private resolveLevel(aiLevel: string, originalPath: string, hintText = ""): string | null {
 		const { levels, defaultLevel } = this.plugin.settings;
 		if (aiLevel) {
 			const match = levels.find((l) => normalize(l) === normalize(aiLevel));
 			if (match) return match;
 		}
+		const fromHint = hintText ? matchLevel(hintText, levels) : null;
+		if (fromHint) return fromHint;
 		const fromPath = matchLevel(originalPath, levels);
 		if (fromPath) return fromPath;
 		return defaultLevel.trim() || null;
@@ -120,8 +126,10 @@ export class QueueProcessor {
 			throw new AiError("L'IA n'a pas renvoyé de contenu exploitable.");
 		}
 		const content = stripFrontmatter(parsed.contenu);
-		const level = this.resolveLevel(String(parsed.niveau ?? ""), originalPath ?? file.path);
-		const title = sanitizeFilename(String(parsed.titre ?? "")) || file.basename;
+		const aiTitle = String(parsed.titre ?? "");
+		const level = this.resolveLevel(String(parsed.niveau ?? ""), originalPath ?? file.path, aiTitle);
+		const cleanedTitle = stripLevelTokens(aiTitle || file.basename, this.plugin.settings.levels);
+		const title = sanitizeFilename(cleanedTitle) || file.basename;
 		const name = `${level ? `${level} - ` : ""}${title}.md`;
 		const folder = await this.destinationFolder(originalPath ?? file.path, level);
 		const target = uniquePath(this.app.vault, `${folder}/${name}`);
@@ -135,7 +143,8 @@ export class QueueProcessor {
 				await this.app.vault.createBinary(pdfTarget, pdfData);
 				pdfPath = pdfTarget;
 			} catch (e) {
-				new Notice(`Version élève créée, mais conversion PDF impossible : ${e}`, 8000);
+				console.error("Préparer pour les élèves : conversion PDF échouée", e);
+				new Notice(`Version élève créée, mais conversion PDF impossible : ${e}`, 10000);
 			}
 		}
 
@@ -174,7 +183,8 @@ export class QueueProcessor {
 		);
 		const parsed = extractJson(response);
 		const level = this.resolveLevel(String(parsed?.niveau ?? ""), file.path);
-		const name = `${level ? `${level} - ` : ""}${sanitizeFilename(file.basename)}.pdf`;
+		const base = stripLevelTokens(file.basename, this.plugin.settings.levels) || file.basename;
+		const name = `${level ? `${level} - ` : ""}${sanitizeFilename(base)}.pdf`;
 		const folder = await this.destinationFolder(file.path, level);
 		const target = uniquePath(this.app.vault, `${folder}/${name}`);
 		await this.app.fileManager.renameFile(file, target);

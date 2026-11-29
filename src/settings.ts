@@ -118,6 +118,14 @@ export class PrepElevesSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
+			.setName("État du profil actif")
+			.setDesc(
+				active.apiKey
+					? `Clé API enregistrée (${active.apiKey.length} caractères). URL : ${active.url || "⚠ manquante"}`
+					: "⚠ Aucune clé API enregistrée pour ce profil : saisissez-la ci-dessous."
+			);
+
+		new Setting(containerEl)
 			.setName("Nom du profil")
 			.addText((text) =>
 				text.setValue(active.name).onChange(async (value) => {

@@ -48,6 +48,15 @@ export default class PrepElevesPlugin extends Plugin {
 			callback: () => this.queue.processQueue(),
 		});
 
+		this.addCommand({
+			id: "prep-eleves-retry-failed",
+			name: "Retraiter les fichiers en échec de la file",
+			callback: () => {
+				this.queue.clearFailed();
+				this.queue.processQueue();
+			},
+		});
+
 		this.addRibbonIcon("graduation-cap", "Traiter la file d'attente (IA)", () => this.queue.processQueue());
 
 		this.addSettingTab(new PrepElevesSettingTab(this.app, this));
@@ -86,5 +95,6 @@ export default class PrepElevesPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		this.queue.clearFailed();
 	}
 }

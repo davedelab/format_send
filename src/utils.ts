@@ -20,6 +20,43 @@ export function sanitizeFilename(name: string): string {
 	return result.slice(0, 100).replace(/[ .]+$/, "");
 }
 
+const LEVEL_VARIANTS: Record<string, string[]> = {
+	"2de": ["2nde", "seconde"],
+	"1re": ["1ère", "1ere", "première", "premiere"],
+	tale: ["terminale"],
+};
+
+function levelTokens(level: string): string[] {
+	const tokens = new Set<string>([level]);
+	const extra = LEVEL_VARIANTS[normalize(level)];
+	if (extra) extra.forEach((v) => tokens.add(v));
+	const digit = level.match(/^(\d+)[a-zà-ÿ]*$/i);
+	if (digit) {
+		tokens.add(`${digit[1]}e`);
+		tokens.add(`${digit[1]}ème`);
+		tokens.add(`${digit[1]}eme`);
+	}
+	return Array.from(tokens).filter(Boolean);
+}
+
+export function stripLevelTokens(text: string, levels: string[]): string {
+	let result = text;
+	for (const level of levels) {
+		const l = level.trim();
+		if (!l) continue;
+		for (const token of levelTokens(l)) {
+			const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const re = new RegExp(`(^|[\\s\\-\u2013\u2014_:]+)${escaped}(?=$|[\\s\\-\u2013\u2014_:])`, "giu");
+			result = result.replace(re, "$1");
+		}
+	}
+	return result
+		.replace(/^[\s\-\u2013\u2014_:]+/, "")
+		.replace(/[\s\-\u2013\u2014_:]+$/, "")
+		.replace(/\s{2,}/g, " ")
+		.trim();
+}
+
 export function stripFrontmatter(content: string): string {
 	if (!content.startsWith("---")) return content;
 	const end = content.indexOf("\n---", 3);

@@ -110,13 +110,23 @@ ${FALLBACK_CSS}
 </html>`;
 }
 
+function getRemote(): any {
+	try {
+		return require("@electron/remote");
+	} catch {
+		const electron = (window as any).electron ?? (globalThis as any).electron;
+		if (electron?.remote) return electron.remote;
+		throw new Error("Electron inaccessible (@electron/remote indisponible) : la conversion PDF nécessite Obsidian pour ordinateur.");
+	}
+}
+
 export async function markdownToPdfBuffer(
 	app: any,
 	component: Component,
 	markdown: string,
 	sourcePath: string
 ): Promise<ArrayBuffer> {
-	const remote = require("@electron/remote");
+	const remote = getRemote();
 	const BrowserWindow = remote.BrowserWindow;
 
 	const container = document.body.createDiv();
@@ -146,11 +156,17 @@ export async function markdownToPdfBuffer(
 		try {
 			await win.loadFile(tmpFile);
 			await new Promise((resolve) => setTimeout(resolve, 400));
-			const data = await win.webContents.printToPDF({
-				printBackground: true,
-				pageSize: "A4",
-				margins: { top: 0.6, bottom: 0.6, left: 0.55, right: 0.55 },
-			});
+			let data: Buffer;
+			try {
+				data = await win.webContents.printToPDF({
+					printBackground: true,
+					pageSize: "A4",
+					preferCSSPageSize: false,
+					margins: { top: 0.6, bottom: 0.6, left: 0.55, right: 0.55 },
+				});
+			} catch {
+				data = await win.webContents.printToPDF({ printBackground: true, pageSize: "A4" });
+			}
 			const buf: Buffer = data;
 			return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
 		} finally {

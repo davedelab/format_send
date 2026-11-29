@@ -1,6 +1,7 @@
 import { requestUrl } from "obsidian";
 
 export interface AiConfig {
+	name?: string;
 	url: string;
 	apiKey: string;
 	model: string;
@@ -9,11 +10,14 @@ export interface AiConfig {
 export class AiError extends Error {}
 
 export async function callAi(config: AiConfig, system: string, user: string): Promise<string> {
+	const label = config.name ? ` (profil « ${config.name} »)` : "";
 	if (!config.apiKey) {
-		throw new AiError("Clé API manquante pour le profil IA actif (voir les réglages du plugin).");
+		throw new AiError(
+			`Clé API manquante${label}. Ouvrez les réglages du plugin et vérifiez que la clé est saisie dans le profil ACTIF.`
+		);
 	}
 	if (!config.url) {
-		throw new AiError("URL de l'API manquante pour le profil IA actif.");
+		throw new AiError(`URL de l'API manquante${label}. Vérifiez le profil actif dans les réglages du plugin.`);
 	}
 	const res = await requestUrl({
 		url: config.url,

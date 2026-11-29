@@ -54,6 +54,14 @@ Le niveau est déterminé dans cet ordre :
 
 - **Préparer le fichier actif pour les élèves (IA)** : équivalent du clic droit sur le fichier ouvert.
 - **Traiter la file d'attente maintenant** : traitement immédiat (aussi disponible via l'icône 🎓 dans le ruban de gauche).
+- **Retraiter les fichiers en échec de la file** : relance le traitement des fichiers restés bloqués (utile après avoir saisi la clé API). Toute modification des réglages relance aussi automatiquement les fichiers en échec.
+
+## En cas d'erreur « clé API manquante »
+
+Ce message vient du plugin et signifie que le **profil actif** n'a pas de clé enregistrée. Vérifications :
+1. Dans les réglages, le menu « Profil actif » détermine quel profil sert au traitement — les champs en dessous concernent CE profil uniquement.
+2. La ligne « État du profil actif » indique si la clé est bien enregistrée.
+3. Après correction, la file se relance automatiquement (ou via la commande « Retraiter les fichiers en échec »).
 
 ## Remarques
 
