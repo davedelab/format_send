@@ -1,0 +1,64 @@
+# Préparer pour les élèves (IA)
+
+Plugin Obsidian pour enseignants : il nettoie, renomme et range automatiquement vos documents de cours à l'aide de l'IA, pour les distribuer aux élèves (Pronote, ENT...).
+
+## Fonctionnement
+
+1. **Clic droit** sur un document (markdown ou PDF) → **« Préparer pour les élèves (IA) »**.
+2. Le fichier est placé dans une **file d'attente** (dossier configurable, `_À traiter (IA)` par défaut). Les fichiers markdown d'origine sont toujours conservés : une copie part en file d'attente.
+3. En arrière-plan, pendant que vous continuez à travailler, le plugin :
+   - **PDF** : extraction du texte uniquement pour détecter le niveau de classe ; le fichier n'est **pas transformé**, seulement renommé `Niveau - Nom du fichier.pdf` et déplacé dans le dossier de sortie.
+   - **Markdown** : envoie le contenu à l'IA qui produit une **version élève nettoyée** (suppression du YAML frontmatter, des menus/liens vers les autres fichiers de la séquence, de la partie méthodologique et des indications pour l'enseignant ; exercices et corrections conservés et mis en valeur avec des callouts Obsidian), puis **convertit cette version en PDF** (même nom, même dossier). Le fichier md nettoyé est conservé à côté du PDF.
+4. Les fichiers sont renommés `Niveau - Titre` et déposés dans le **dossier de sortie**, dans le sous-dossier du niveau.
+5. Le **fichier markdown d'origine** reçoit à la fin une note repliable indiquant qu'il a été traité, avec la date et le lien vers la version élève créée :
+
+```markdown
+> [!info]- Préparé pour les élèves (IA)
+> Version élève générée le 29/11/2025 à 18:04 : [[Cours à distribuer/5e/5e - Le récit d'aventures]]
+```
+
+## Installation
+
+### Depuis les fichiers du projet
+
+1. Compilez le plugin : `npm install` puis `npm run build` (génère `main.js`).
+2. Dans votre coffre Obsidian, créez le dossier `.obsidian/plugins/prep-eleves-ia/`.
+3. Copiez-y `main.js`, `manifest.json` et `styles.css` (si présent).
+4. Dans Obsidian : Paramètres → Plugins communautaires → activez **Préparer pour les élèves (IA)**.
+
+## Configuration
+
+| Réglage | Description |
+|---|---|
+| **Profils IA** | Plusieurs profils configurables (un par compte/fournisseur), avec un profil **actif** utilisé pour le traitement. Boutons + et − pour ajouter/supprimer des profils. |
+| **Préremplir avec un fournisseur** | **Mistral AI** (clé sur [console.mistral.ai](https://console.mistral.ai)), **Google AI Studio / Gemini** (clé sur [aistudio.google.com](https://aistudio.google.com/apikey), modèle `gemini-2.5-flash`), **OpenRouter** (clé sur [openrouter.ai/keys](https://openrouter.ai/keys)), **OpenAI**, ou toute URL compatible OpenAI. |
+| **Consignes supplémentaires** | Consignes ajoutées à l'IA pour les versions élève (une par ligne), ex. « conserver les légendes des images ». |
+| **Convertir en PDF** | Convertit chaque version élève markdown en PDF (activé par défaut ; nécessite Obsidian sur ordinateur). |
+| **File d'attente** | Dossier où le clic droit dépose les fichiers (`_À traiter (IA)`). |
+| **Dossier racine de sortie** | Dossier des documents traités (`Cours à distribuer`). |
+| **Un sous-dossier par niveau** | Crée `Cours à distribuer/5e/`, etc. |
+| **Niveaux de classe** | Liste utilisée pour la détection (`6e, 5e, 4e, 3e, 2de, 1re, Tale`). |
+| **Niveau par défaut** | Utilisé si le niveau n'est pas détecté (vide = racine). |
+| **Annoter les fichiers markdown d'origine** | Mention de traitement + lien vers la version élève ajoutés à la fin de l'original (activé par défaut ; l'original md est donc toujours conservé). |
+| **Conserver les autres originaux (PDF…)** | Copie au lieu de déplacer vers la file d'attente pour les fichiers non-markdown. |
+| **Intervalle de traitement** | Fréquence de vérification de la file (15 s par défaut). |
+
+## Détection du niveau
+
+Le niveau est déterminé dans cet ordre :
+1. Détection par l'IA à partir du contenu (mention explicite, type d'exercices, œuvre étudiée).
+2. Présence d'un niveau dans le chemin du fichier d'origine (`Cours/5ème/...` → `5e`).
+3. Niveau par défaut défini dans les réglages.
+
+## Commandes
+
+- **Préparer le fichier actif pour les élèves (IA)** : équivalent du clic droit sur le fichier ouvert.
+- **Traiter la file d'attente maintenant** : traitement immédiat (aussi disponible via l'icône 🎓 dans le ruban de gauche).
+
+## Remarques
+
+- La clé API de chaque profil reste dans la configuration locale de votre coffre, elle n'est envoyée qu'au fournisseur d'IA correspondant.
+- Google AI Studio et OpenRouter sont accessibles via leurs endpoints compatibles OpenAI, gérés nativement par le plugin.
+- Si un PDF est un scan (image sans texte), l'IA se base sur le nom du fichier ; complétez si besoin le nom avant le clic droit.
+- La conversion md → PDF utilise le moteur de rendu d'Obsidian (callouts, tableaux et images inclus) avec un rendu clair ; elle fonctionne sur ordinateur uniquement.
+- En cas d'échec (API indisponible...), le fichier reste dans la file d'attente et une notification s'affiche.

@@ -1,0 +1,66 @@
+export function normalize(s: string): string {
+	return s
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "");
+}
+
+export function sanitizeFilename(name: string): string {
+	let result = name
+		.replace(/[\u0000-\u001f\u007f]/g, " ")
+		.replace(/[\\/:*?"<>|#^\[\]]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim()
+		.replace(/^[ .]+/, "")
+		.replace(/[ .]+$/, "");
+	if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(result)) {
+		result = "_" + result;
+	}
+	if (!result) result = "Sans titre";
+	return result.slice(0, 100).replace(/[ .]+$/, "");
+}
+
+export function stripFrontmatter(content: string): string {
+	if (!content.startsWith("---")) return content;
+	const end = content.indexOf("\n---", 3);
+	if (end === -1) return content;
+	return content.slice(content.indexOf("\n", end + 1) + 1).replace(/^\s+/, "");
+}
+
+export function extractJson(text: string): any | null {
+	const cleaned = text.replace(/```(?:json)?/gi, "");
+	const start = cleaned.indexOf("{");
+	const end = cleaned.lastIndexOf("}");
+	if (start === -1 || end === -1 || end <= start) return null;
+	try {
+		return JSON.parse(cleaned.slice(start, end + 1));
+	} catch {
+		return null;
+	}
+}
+
+export function matchLevel(path: string, levels: string[]): string | null {
+	const segments = path.split("/").map((seg) => normalize(seg));
+	for (const level of levels) {
+		const nl = normalize(level.trim());
+		if (!nl) continue;
+		for (const seg of segments) {
+			if (seg === nl || seg.startsWith(nl + " ") || seg.startsWith(nl + "-") || seg.includes(nl)) {
+				return level.trim();
+			}
+		}
+	}
+	return null;
+}
+
+export function uniquePath(vault: any, path: string): string {
+	if (!vault.getAbstractFileByPath(path)) return path;
+	const dot = path.lastIndexOf(".");
+	const base = dot > 0 ? path.slice(0, dot) : path;
+	const ext = dot > 0 ? path.slice(dot) : "";
+	for (let i = 2; i < 1000; i++) {
+		const candidate = `${base} ${i}${ext}`;
+		if (!vault.getAbstractFileByPath(candidate)) return candidate;
+	}
+	return `${base} ${Date.now()}${ext}`;
+}

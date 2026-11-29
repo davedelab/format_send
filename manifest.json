@@ -1,0 +1,9 @@
+{
+  "id": "prep-eleves-ia",
+  "name": "Préparer pour les élèves (IA)",
+  "version": "1.2.0",
+  "minAppVersion": "1.4.0",
+  "description": "Nettoie et renomme automatiquement les documents de cours (markdown et PDF) avec l'IA, puis les déplace dans le dossier de la classe correspondante.",
+  "author": "Prof de français",
+  "isDesktopOnly": true
+}
