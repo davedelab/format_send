@@ -5,9 +5,9 @@ Plugin Obsidian pour enseignants : il nettoie, renomme et range automatiquement 
 ## Fonctionnement
 
 1. **Clic droit** sur un document (markdown ou PDF) → **« Préparer pour les élèves (IA) »**.
-2. Le fichier est placé dans une **file d'attente** (dossier configurable, `_À traiter (IA)` par défaut). Les fichiers markdown d'origine sont toujours conservés : une copie part en file d'attente.
+2. Le fichier est placé dans une **file d'attente** (dossier configurable, `_À traiter (IA)` par défaut). **Les fichiers originaux restent toujours en place** (markdown comme PDF) : une copie part en file d'attente.
 3. En arrière-plan, pendant que vous continuez à travailler, le plugin :
-   - **PDF** : extraction du texte uniquement pour détecter le niveau de classe ; le fichier n'est **pas transformé**, seulement renommé `Niveau - Nom du fichier.pdf` et déplacé dans le dossier de sortie.
+   - **PDF** : extraction du texte uniquement pour détecter le niveau de classe ; le fichier n'est **pas transformé** : une copie est renommée `Niveau - Nom du fichier.pdf` et déposée dans le dossier de sortie, l'original reste dans son répertoire.
    - **Markdown** : envoie le contenu à l'IA qui produit une **version élève nettoyée** (suppression du YAML frontmatter, des menus/liens vers les autres fichiers de la séquence, de la partie méthodologique et des indications pour l'enseignant ; exercices et corrections conservés et mis en valeur avec des callouts Obsidian), puis **convertit cette version en PDF** (même nom, même dossier). Le fichier md nettoyé est conservé à côté du PDF.
 4. Les fichiers sont renommés `Niveau - Titre` et déposés dans le **dossier de sortie**, dans le sous-dossier du niveau.
 5. Le **fichier markdown d'origine** reçoit à la fin une note repliable indiquant qu'il a été traité, avec la date et le lien vers la version élève créée :
@@ -40,7 +40,7 @@ Plugin Obsidian pour enseignants : il nettoie, renomme et range automatiquement 
 | **Niveaux de classe** | Liste utilisée pour la détection (`6e, 5e, 4e, 3e, 2de, 1re, Tale`). |
 | **Niveau par défaut** | Utilisé si le niveau n'est pas détecté (vide = racine). |
 | **Annoter les fichiers markdown d'origine** | Mention de traitement + lien vers la version élève ajoutés à la fin de l'original (activé par défaut ; l'original md est donc toujours conservé). |
-| **Conserver les autres originaux (PDF…)** | Copie au lieu de déplacer vers la file d'attente pour les fichiers non-markdown. |
+| **Conserver les autres originaux (PDF…)** | Copie vers la file d'attente au lieu de déplacer, pour les fichiers non-markdown (activé par défaut : les originaux restent en place). |
 | **Intervalle de traitement** | Fréquence de vérification de la file (15 s par défaut). |
 
 ## Détection du niveau
