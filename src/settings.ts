@@ -1,5 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type PrepElevesPlugin from "./main";
+import { callAi, AiError } from "./ai";
 
 export interface ApiProfile {
 	name: string;
@@ -77,6 +78,26 @@ export class PrepElevesSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
+	private async testProfile(profile: ApiProfile): Promise<void> {
+		if (!profile.apiKey) {
+			new Notice(`✗ « ${profile.name} » : aucune clé API enregistrée pour ce profil.`, 8000);
+			return;
+		}
+		if (!profile.url || !profile.model) {
+			new Notice(`✗ « ${profile.name} » : URL ou modèle manquant.`, 8000);
+			return;
+		}
+		new Notice(`Test de « ${profile.name} » en cours…`);
+		try {
+			const reply = await callAi(profile, "Tu es un assistant de test.", "Réponds uniquement : OK");
+			new Notice(`✓ « ${profile.name} » fonctionne (${profile.model} → ${reply.trim().slice(0, 40)})`, 10000);
+		} catch (e) {
+			const message = e instanceof AiError ? e.message : String(e);
+			console.error("Préparer pour les élèves : test de connexion échoué", profile.name, e);
+			new Notice(`✗ « ${profile.name} » : ${message}`, 15000);
+		}
+	}
+
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -132,6 +153,11 @@ export class PrepElevesSettingTab extends PluginSettingTab {
 			const setting = new Setting(containerEl)
 				.setName(profile.name + (isActive ? "  ·  ACTIF" : ""))
 				.setDesc(`${status} · modèle : ${profile.model || "non défini"}`);
+			setting.addButton((btn) =>
+				btn.setButtonText("Tester").setTooltip("Envoie une requête minimale pour vérifier ce profil").onClick(() =>
+					this.testProfile(profile)
+				)
+			);
 			if (!isActive) {
 				setting.addButton((btn) =>
 					btn.setButtonText("Activer").onClick(async () => {
@@ -249,6 +275,13 @@ export class PrepElevesSettingTab extends PluginSettingTab {
 					active.model = value.trim();
 					await this.plugin.saveSettings();
 				})
+			);
+
+		new Setting(containerEl)
+			.setName("Test de connexion")
+			.setDesc("Vérifie immédiatement ce profil avec une requête minimale.")
+			.addButton((btn) =>
+				btn.setButtonText("Tester maintenant").onClick(() => this.testProfile(active))
 			);
 
 		new Setting(containerEl).setName("Consignes de préparation").setHeading();

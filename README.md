@@ -31,7 +31,7 @@ Plugin Obsidian pour enseignants : il nettoie, renomme et range automatiquement 
 
 | Réglage | Description |
 |---|---|
-| **Profils IA** | Plusieurs profils configurables (un par compte/fournisseur), avec un profil **actif** utilisé pour le traitement. Boutons + et − pour ajouter/supprimer des profils. La liste « Profils enregistrés » montre l'état de chaque profil (clé, modèle, actif) avec un bouton Activer. |
+| **Profils IA** | Plusieurs profils configurables (un par compte/fournisseur), avec un profil **actif** utilisé pour le traitement. Boutons + et − pour ajouter/supprimer des profils. La liste « Profils enregistrés » montre l'état de chaque profil (clé, modèle, actif) avec un bouton **Tester** et un bouton **Activer**. |
 | **Préremplir avec un fournisseur** | **Mistral AI** (clé sur [console.mistral.ai](https://console.mistral.ai)), **Google AI Studio / Gemini** (clé sur [aistudio.google.com](https://aistudio.google.com/apikey), modèle `gemini-2.5-flash`), **OpenRouter** (clé sur [openrouter.ai/keys](https://openrouter.ai/keys)), **OpenAI**, ou toute URL compatible OpenAI. |
 | **Consignes supplémentaires** | Consignes ajoutées à l'IA pour les versions élève (une par ligne), ex. « conserver les légendes des images ». |
 | **Convertir en PDF** | Convertit chaque version élève markdown en PDF (activé par défaut ; nécessite Obsidian sur ordinateur). |
@@ -56,6 +56,17 @@ Le niveau est déterminé dans cet ordre :
 - **Préparer le fichier actif pour les élèves (IA)** : équivalent du clic droit sur le fichier ouvert.
 - **Traiter la file d'attente maintenant** : traitement immédiat (aussi disponible via l'icône 🎓 dans le ruban de gauche).
 - **Retraiter les fichiers en échec de la file** : relance le traitement des fichiers restés bloqués (utile après avoir saisi la clé API). Toute modification des réglages relance aussi automatiquement les fichiers en échec.
+
+## Tester une configuration IA
+
+Chaque profil dispose d'un bouton **Tester** (liste « Profils enregistrés » et section du profil actif). Il envoie une requête minimale et affiche le résultat exact :
+
+- ✓ fonctionne → le nom du modèle et la réponse s'affichent.
+- ✗ clé invalide (401/403) → la clé est erronée, supprimée ou restreinte : recréez-la sur la console du fournisseur.
+- ✗ quota dépassé (429) → le palier gratuit est épuisé pour aujourd'hui : attendez la réinitialisation (minuit heure du Pacifique pour Gemini) ou basculez sur un autre profil.
+- ✗ modèle introuvable (404) → vérifiez l'orthographe exacte du modèle.
+
+Si une clé Gemini « ne fonctionne plus », la cause la plus fréquente est le **quota gratuit quotidien atteint** (il se réinitialise à minuit, heure du Pacifique) ou une clé saisie dans un autre profil que celui testé.
 
 ## En cas d'erreur « clé API manquante »
 

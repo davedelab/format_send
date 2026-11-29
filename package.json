@@ -1,6 +1,6 @@
 {
   "name": "obsidian-prep-eleves",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Nettoie et distribue les documents de cours avec l'IA",
   "main": "main.js",
   "scripts": {
