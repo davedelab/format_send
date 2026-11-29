@@ -23,14 +23,15 @@ Plugin Obsidian pour enseignants : il nettoie, renomme et range automatiquement 
 
 1. Compilez le plugin : `npm install` puis `npm run build` (génère `main.js`).
 2. Dans votre coffre Obsidian, créez le dossier `.obsidian/plugins/prep-eleves-ia/`.
-3. Copiez-y `main.js`, `manifest.json` et `styles.css` (si présent).
+3. Copiez-y **uniquement** `main.js` et `manifest.json`. Ne supprimez pas `data.json` s'il existe déjà : c'est lui qui contient vos réglages et vos clés API. Pour remplacer le plugin, remplacez seulement `main.js` et `manifest.json`.
 4. Dans Obsidian : Paramètres → Plugins communautaires → activez **Préparer pour les élèves (IA)**.
+5. Filet de sécurité : les réglages proposent des boutons **Exporter** / **Importer** (fichier JSON) pour sauvegarder et restaurer vos profils et clés API en un clic.
 
 ## Configuration
 
 | Réglage | Description |
 |---|---|
-| **Profils IA** | Plusieurs profils configurables (un par compte/fournisseur), avec un profil **actif** utilisé pour le traitement. Boutons + et − pour ajouter/supprimer des profils. |
+| **Profils IA** | Plusieurs profils configurables (un par compte/fournisseur), avec un profil **actif** utilisé pour le traitement. Boutons + et − pour ajouter/supprimer des profils. La liste « Profils enregistrés » montre l'état de chaque profil (clé, modèle, actif) avec un bouton Activer. |
 | **Préremplir avec un fournisseur** | **Mistral AI** (clé sur [console.mistral.ai](https://console.mistral.ai)), **Google AI Studio / Gemini** (clé sur [aistudio.google.com](https://aistudio.google.com/apikey), modèle `gemini-2.5-flash`), **OpenRouter** (clé sur [openrouter.ai/keys](https://openrouter.ai/keys)), **OpenAI**, ou toute URL compatible OpenAI. |
 | **Consignes supplémentaires** | Consignes ajoutées à l'IA pour les versions élève (une par ligne), ex. « conserver les légendes des images ». |
 | **Convertir en PDF** | Convertit chaque version élève markdown en PDF (activé par défaut ; nécessite Obsidian sur ordinateur). |
@@ -68,5 +69,5 @@ Ce message vient du plugin et signifie que le **profil actif** n'a pas de clé e
 - La clé API de chaque profil reste dans la configuration locale de votre coffre, elle n'est envoyée qu'au fournisseur d'IA correspondant.
 - Google AI Studio et OpenRouter sont accessibles via leurs endpoints compatibles OpenAI, gérés nativement par le plugin.
 - Si un PDF est un scan (image sans texte), l'IA se base sur le nom du fichier ; complétez si besoin le nom avant le clic droit.
-- La conversion md → PDF utilise le moteur de rendu d'Obsidian (callouts, tableaux et images inclus) avec un rendu clair ; elle fonctionne sur ordinateur uniquement.
+- La conversion md → PDF utilise le moteur de rendu d'Obsidian avec une mise en page dédiée à l'impression : callouts colorés (exercices en orange, corrections en vert), titres hiérarchisés bleus, tableaux et listes mis en forme, images incluses. Les corrections repliées sont dépliées dans le PDF. Fonctionne sur ordinateur uniquement.
 - En cas d'échec (API indisponible...), le fichier reste dans la file d'attente et une notification s'affiche.

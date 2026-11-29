@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type PrepElevesPlugin from "./main";
 
 export interface ApiProfile {
@@ -123,6 +123,70 @@ export class PrepElevesSettingTab extends PluginSettingTab {
 				active.apiKey
 					? `Clé API enregistrée (${active.apiKey.length} caractères). URL : ${active.url || "⚠ manquante"}`
 					: "⚠ Aucune clé API enregistrée pour ce profil : saisissez-la ci-dessous."
+			);
+
+		new Setting(containerEl).setName("Profils enregistrés").setHeading();
+		for (const profile of settings.profiles) {
+			const status = profile.apiKey ? "clé enregistrée" : "⚠ sans clé";
+			const isActive = profile.name === settings.activeProfile;
+			const setting = new Setting(containerEl)
+				.setName(profile.name + (isActive ? "  ·  ACTIF" : ""))
+				.setDesc(`${status} · modèle : ${profile.model || "non défini"}`);
+			if (!isActive) {
+				setting.addButton((btn) =>
+					btn.setButtonText("Activer").onClick(async () => {
+						settings.activeProfile = profile.name;
+						await this.plugin.saveSettings();
+						this.display();
+					})
+				);
+			}
+		}
+
+		new Setting(containerEl)
+			.setName("Sauvegarde de la configuration")
+			.setDesc(
+				"Les réglages (y compris les clés) sont stockés dans .obsidian/plugins/prep-eleves-ia/data.json. " +
+					"Conservez ce fichier lors d'une réinstallation, ou utilisez Exporter/Importer."
+			)
+			.addButton((btn) =>
+				btn.setButtonText("Exporter").onClick(() => {
+					const blob = new Blob([JSON.stringify(this.plugin.settings, null, 2)], { type: "application/json" });
+					const url = URL.createObjectURL(blob);
+					const a = document.createElement("a");
+					a.href = url;
+					a.download = "prep-eleves-ia-reglages.json";
+					a.click();
+					setTimeout(() => URL.revokeObjectURL(url), 5000);
+				})
+			)
+			.addButton((btn) =>
+				btn.setButtonText("Importer").onClick(() => {
+					const input = document.createElement("input");
+					input.type = "file";
+					input.accept = ".json,application/json";
+					input.onchange = async () => {
+						const file = input.files?.[0];
+						if (!file) return;
+						try {
+							const data = JSON.parse(await file.text());
+							Object.assign(this.plugin.settings, data);
+							if (!Array.isArray(this.plugin.settings.profiles) || this.plugin.settings.profiles.length === 0) {
+								this.plugin.settings.profiles = DEFAULT_SETTINGS.profiles.slice();
+								this.plugin.settings.activeProfile = this.plugin.settings.profiles[0].name;
+							}
+							if (!this.plugin.settings.profiles.some((p) => p.name === this.plugin.settings.activeProfile)) {
+								this.plugin.settings.activeProfile = this.plugin.settings.profiles[0].name;
+							}
+							await this.plugin.saveSettings();
+							this.display();
+							new Notice("Réglages importés avec succès.");
+						} catch {
+							new Notice("Fichier de réglages invalide.");
+						}
+					};
+					input.click();
+				})
 			);
 
 		new Setting(containerEl)
